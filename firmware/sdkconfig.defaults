@@ -1,0 +1,79 @@
+# --- T-Watch S3 push-to-talk recorder: sdkconfig tuned for wake latency and audio reliability ---
+
+# Flash: 16 MB QIO @ 80 MHz, custom partition table
+# Flash is known quad: skip the runtime quad/octal auto-detect
+# CONFIG_ESPTOOLPY_FLASH_MODE_AUTO_DETECT is not set
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
+
+# No PSRAM at all (fastest boot, no PSRAM init)
+# CONFIG_SPIRAM is not set
+
+# CPU
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_FREERTOS_HZ=1000
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# Bootloader: no log output, skip app image validation after deep sleep (and ROM boot prints off)
+CONFIG_BOOTLOADER_LOG_LEVEL_NONE=y
+CONFIG_BOOTLOADER_SKIP_VALIDATE_IN_DEEP_SLEEP=y
+CONFIG_BOOT_ROM_LOG_ALWAYS_OFF=y
+
+# App logging: errors only (console task silences even those at runtime so the binary dump never interleaves)
+CONFIG_LOG_DEFAULT_LEVEL_ERROR=y
+
+# Console on USB-Serial-JTAG
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+
+# Audio DMA must keep flowing while flash erase/write disables the cache
+CONFIG_I2S_ISR_IRAM_SAFE=y
+CONFIG_GDMA_ISR_HANDLER_IN_IRAM=y
+CONFIG_GDMA_CTRL_FUNC_IN_IRAM=y
+
+# Flash stalls (4 KB sector erase can take hundreds of ms) must not trip watchdogs or panic
+# CONFIG_ESP_TASK_WDT_EN is not set
+
+# Main task: big enough for the control loop
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=4096
+
+# PMU driver: ESP-IDF >= 5 i2c_master API, AXP2101
+CONFIG_XPOWERS_CHIP_AXP2101=y
+CONFIG_XPOWERS_ESP_IDF_NEW_API=y
+
+# --- Phase 3: BLE transfer, NimBLE host (BLE only), peripheral role only, host on core 0 ---
+CONFIG_BT_ENABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_PINNED_TO_CORE_0=y
+CONFIG_BT_CTRL_PINNED_TO_CORE_0=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=y
+# CONFIG_BT_NIMBLE_ROLE_CENTRAL is not set
+# CONFIG_BT_NIMBLE_ROLE_OBSERVER is not set
+CONFIG_BT_NIMBLE_MAX_CONNECTIONS=1
+# advertising + one connection (+1 spare); each activity costs ~0.8 KB
+CONFIG_BT_CTRL_BLE_MAX_ACT=3
+# ATT MTU 517 (the phone requests it); 2M PHY accepted, coded PHY not needed; legacy advertising only
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=517
+CONFIG_BT_NIMBLE_50_FEATURE_SUPPORT=y
+CONFIG_BT_NIMBLE_LL_CFG_FEAT_LE_2M_PHY=y
+# CONFIG_BT_NIMBLE_LL_CFG_FEAT_LE_CODED_PHY is not set
+# CONFIG_BT_NIMBLE_EXT_ADV is not set
+# mbuf pools: a 510-byte notification spans two 320-byte msys_2 blocks; enough in flight to keep a 2M link busy
+CONFIG_BT_NIMBLE_MSYS_2_BLOCK_COUNT=40
+# Controller code stays in IRAM so the link survives flash erase/write stalls
+# CONFIG_BT_CTRL_RUN_IN_FLASH_ONLY is not set
+CONFIG_BT_NIMBLE_HOST_TASK_STACK_SIZE=5120
+
+# --- Bonding (Just Works, LE Secure Connections), persisted in NVS namespace "nimble_bond"; at most 2 bonded phones
+CONFIG_BT_NIMBLE_SECURITY_ENABLE=y
+CONFIG_BT_NIMBLE_SM_LEGACY=y
+CONFIG_BT_NIMBLE_SM_SC=y
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+CONFIG_BT_NIMBLE_MAX_BONDS=2
+# The firmware owns advertising retries (a stack-side re-attempt would restart advertising with the original fast duration)
+# CONFIG_BT_NIMBLE_ENABLE_CONN_REATTEMPT is not set

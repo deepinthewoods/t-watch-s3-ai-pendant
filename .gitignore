@@ -1,0 +1,30 @@
+# Third-party checkouts and local-only data
+/TTGO_TWatch_Library/
+/vendor/
+/hello/
+/backup/
+/recordings/
+
+# Firmware build output
+firmware/.pio/
+firmware/*.log
+firmware/host_test/*.so
+firmware/host_test/*.dll
+firmware/host_test/*.dylib
+firmware/host_test/__pycache__/
+
+# Android build output / local config
+android/.gradle/
+android/.kotlin/
+android/.idea/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+*.iml
+
+# Misc
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
